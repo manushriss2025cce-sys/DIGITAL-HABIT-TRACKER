@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Habit Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .info {
+            background: #27ae60;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+        }
+
+        .btn {
+            background: #27ae60;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background: #229954;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .success {
+            background: #d5f4e6;
+            border: 2px solid #27ae60;
+        }
+
+        .error {
+            background: #fadbd8;
+            border: 2px solid #e74c3c;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 10px;
+            border-left: 4px solid #27ae60;
+            border-radius: 5px;
+        }
+
+        .quick-btn {
+            background: #3498db;
+            color: white;
+            padding: 8px;
+            border: none;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .quick-btn:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1> Digital Habit Tracker</h1>
+        <p>Track Your Daily Productivity & Build Good Habits</p>
+    </div>
+
+    <div class="info">
+        Smart Tracking | Daily Monitoring | Performance Analysis
+    </div>
+
+    <div class="content">
+
+        <!-- STATS -->
+        <div class="stats">
+            <h3>System Features</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <strong>Tracking</strong><br>Daily Habits
+                </div>
+                <div class="stat-item">
+                    <strong>Storage</strong><br>JSON Based
+                </div>
+                <div class="stat-item">
+                    <strong>Analysis</strong><br>Performance %
+                </div>
+                <div class="stat-item">
+                    <strong>System</strong><br>Python Flask
+                </div>
+            </div>
+        </div>
+
+        <!-- QUICK HABITS -->
+        <h3>Quick Habits</h3>
+        <button class="quick-btn" onclick="fillHabits('Exercise,Study,Reading')">Daily Routine</button>
+        <button class="quick-btn" onclick="fillHabits('Yoga,Meditation,Walking')">Health</button>
+        <button class="quick-btn" onclick="fillHabits('Coding,Project Work')">Study</button>
+
+        <!-- FORM -->
+        <form id="habitForm">
+            <div class="form-group">
+                <label>Enter Habits (comma separated):</label>
+                <input type="text" id="habits" placeholder="Exercise, Reading, Coding">
+            </div>
+
+            <div class="form-group">
+                <label>Enter Status (1=Done, 0=Not Done):</label>
+                <input type="text" id="status" placeholder="1,0,1">
+            </div>
+
+            <button type="submit" class="btn">Track Habits</button>
+        </form>
+
+        <!-- RESULT -->
+        <div class="result" id="result">
+            <div id="output"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+
+document.getElementById('habitForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    trackHabits();
+});
+
+function fillHabits(habits){
+    document.getElementById('habits').value = habits;
+}
+
+async function trackHabits(){
+    const habits = document.getElementById('habits').value.split(',');
+    const status = document.getElementById('status').value.split(',').map(Number);
+
+    try{
+        // First add habits
+        await fetch('/add_habits', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ habits })
+        });
+
+        // Then track
+        const response = await fetch('/track', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ status })
+        });
+
+        const data = await response.json();
+
+        if(data.success){
+            showResult(`
+                Completed: ${data.completed}/${data.total} <br>
+                Percentage: ${data.percentage}% <br>
+                Date: ${data.date}
+            `, true);
+        } else {
+            showResult("Error: " + data.error, false);
+        }
+
+    } catch(error){
+        showResult("Error: " + error.message, false);
+    }
+}
+
+function showResult(message, success){
+    const result = document.getElementById('result');
+    const output = document.getElementById('output');
+
+    output.innerHTML = message;
+
+    result.className = "result " + (success ? "success" : "error");
+    result.style.display = "block";
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,183 @@
+import datetime
+import json
+import os
+
+print("=== ADVANCED DIGITAL HABIT TRACKER SYSTEM ===")
+
+# --------------------------
+# FILE HANDLING SETUP
+# --------------------------
+DATA_FILE = "habit_data.json"
+
+def load_data():
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r") as f:
+            return json.load(f)
+    return {}
+
+def save_data(data):
+    with open(DATA_FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+# --------------------------
+# ADD HABITS
+# --------------------------
+def add_habits(data):
+    n = int(input("Enter number of habits: "))
+    
+    habits = []
+    for i in range(n):
+        habit = input(f"Enter habit {i+1}: ")
+        habits.append(habit)
+    
+    data["habits"] = habits
+    save_data(data)
+    print(" Habits saved successfully!")
+
+# --------------------------
+# TRACK DAILY STATUS
+# --------------------------
+def track_habits(data):
+    if "habits" not in data:
+        print(" No habits found! Add habits first.")
+        return
+    
+    today = str(datetime.date.today())
+    status_list = []
+    
+    print(f"\nTracking for {today}")
+    
+    for habit in data["habits"]:
+        while True:
+            try:
+                status = int(input(f"{habit} (1=Done, 0=Not Done): "))
+                if status in [0, 1]:
+                    status_list.append(status)
+                    break
+                else:
+                    print("Enter 1 or 0 only!")
+            except:
+                print("Invalid input!")
+    
+    data[today] = status_list
+    save_data(data)
+    print(" Daily tracking saved!")
+
+# --------------------------
+# VIEW REPORT
+# --------------------------
+def view_report(data):
+    if not data:
+        print(" No data available!")
+        return
+    
+    print("\n=== HABIT REPORT ===")
+    
+    for date, status in data.items():
+        if date == "habits":
+            continue
+        
+        completed = sum(status)
+        total = len(status)
+        
+        print(f"\nDate: {date}")
+        print(f"Completed: {completed}/{total}")
+        
+        for i in range(total):
+            print(data["habits"][i], "->", " Done" if status[i] == 1 else " Not Done")
+
+# --------------------------
+# PERFORMANCE ANALYSIS
+# --------------------------
+def analyze_performance(data):
+    if len(data) <= 1:
+        print(" Not enough data for analysis!")
+        return
+    
+    total_days = 0
+    total_completed = 0
+    total_tasks = 0
+    
+    for date, status in data.items():
+        if date == "habits":
+            continue
+        
+        total_days += 1
+        total_completed += sum(status)
+        total_tasks += len(status)
+    
+    percentage = (total_completed / total_tasks) * 100
+    
+    print("\n=== PERFORMANCE ANALYSIS ===")
+    print(f"Total Days Tracked: {total_days}")
+    print(f"Overall Completion Rate: {percentage:.2f}%")
+    
+    if percentage == 100:
+        print(" Excellent consistency!")
+    elif percentage >= 75:
+        print(" Good performance!")
+    elif percentage >= 50:
+        print(" Average performance")
+    else:
+        print(" Needs improvement")
+
+# --------------------------
+# STREAK CALCULATION
+# --------------------------
+def calculate_streak(data):
+    if len(data) <= 1:
+        print(" Not enough data!")
+        return
+    
+    streak = 0
+    
+    for date in sorted(data.keys(), reverse=True):
+        if date == "habits":
+            continue
+        
+        if all(x == 1 for x in data[date]):
+            streak += 1
+        else:
+            break
+    
+    print(f"\n Current Streak: {streak} days")
+
+# --------------------------
+# MENU SYSTEM
+# --------------------------
+def menu():
+    data = load_data()
+    
+    while True:
+        print("\n=== MENU ===")
+        print("1. Add Habits")
+        print("2. Track Daily Habits")
+        print("3. View Report")
+        print("4. Analyze Performance")
+        print("5. Check Streak")
+        print("6. Exit")
+        
+        choice = input("Enter your choice: ")
+        
+        if choice == "1":
+            add_habits(data)
+        elif choice == "2":
+            track_habits(data)
+        elif choice == "3":
+            view_report(data)
+        elif choice == "4":
+            analyze_performance(data)
+        elif choice == "5":
+            calculate_streak(data)
+        elif choice == "6":
+            print(" Exiting Habit Tracker...")
+            break
+        else:
+            print(" Invalid choice!")
+
+# --------------------------
+# MAIN FUNCTION
+# --------------------------
+if __name__ == "__main__":
+    menu()
+
